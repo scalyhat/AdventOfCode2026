@@ -15,7 +15,7 @@ def fit_substring(l:int, string: str) -> bool:
                 return False
     return True
 
-def first_chapter(barcodes: list[str]):
+def iter_barcodes(barcodes: list[str]):
     instructions = 0
     for bc in barcodes:
         for l in range(1, len(bc)+1):
@@ -29,5 +29,7 @@ def solve(source, DO_PRIMARY):
     barcodes = [el.strip() for el in source.readlines()]
 
     if DO_PRIMARY:
-        return first_chapter(barcodes)
-    return second_chapter(barcodes)
+        return iter_barcodes(barcodes)
+
+    barcode = ["".join(barcodes)]
+    return iter_barcodes(barcode)
