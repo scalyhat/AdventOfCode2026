@@ -19,7 +19,8 @@ def button_to_instruction(button: str) -> Callable[str, str]:
     else:
         return lambda current: instruction if current == "0" else current + instruction
 
-def first_chapter(buttons: list[str]):
+def solve(source, DO_PRIMARY):
+    buttons = source.readline().strip().split(" ")
     operations = [
         button_to_instruction(el)
         for el in buttons
@@ -27,20 +28,25 @@ def first_chapter(buttons: list[str]):
 
     results = {"0"}
     not_analyzed = {"0"}
-    depth = 3
-    for _ in range(depth):
+    if DO_PRIMARY:
+        limit = 3
+    else:
+        limit = -1
+
+    while limit:
+        limit -= 1
         new_results = set()
+
         for operation in operations:
             for existing_state in not_analyzed:
-                new_results.add(operation(existing_state))
+                potential_result = operation(existing_state)
+                if not DO_PRIMARY and len(potential_result) > 4:
+                    continue
+                new_results.add(potential_result)
+
         not_analyzed = new_results.difference(results)
+        if not not_analyzed:
+            break
         results.update(new_results)
 
     return sum(map(int, results))
-
-
-def solve(source, DO_PRIMARY):
-    buttons = source.readline().strip().split(" ")
-
-    if DO_PRIMARY:
-        return first_chapter(buttons)
