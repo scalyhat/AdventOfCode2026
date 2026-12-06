@@ -120,27 +120,29 @@ def second_chapter(connections: dict[int, set[int]]) -> tuple(int,int):
         addresses[3][1] - addresses[1][1],
     )
     # we rotate and mirror these offsets until they match
-    for rotate in (
-        lambda point: point,
-        lambda point: (-point[1], point[0]),
-        lambda point: (-point[0], -point[1]),
-        lambda point: (point[1], -point[0]),
-    ):
-        for mirror in (
-            lambda point: point,
-            lambda point: (point[0], -point[1]),
-            lambda point: (-point[0], point[1]),
-        ):
-            if (
-                mirror(rotate(offset_1)) == (-18, 29) and
-                mirror(rotate(offset_2)) == (9, 5)
-            ):
-                break
+    for translation in (
+        lambda point: (point[0], point[1]),
+        lambda point: (point[1], point[0]),
 
-    true_2026_offset = mirror(rotate((
+        lambda point: (-point[0], point[1]),
+        lambda point: (-point[1], point[0]),
+
+        lambda point: (point[0], -point[1]),
+        lambda point: (point[1], -point[0]),
+
+        lambda point: (-point[0], -point[1]),
+        lambda point: (-point[1], -point[0]),
+    ):
+        if (
+            translation(offset_1) == (-18, 29) and
+            translation(offset_2) == (9, 5)
+        ):
+            break
+
+    true_2026_offset = translation((
         addresses[2026][0] - addresses[1][0],
         addresses[2026][1] - addresses[1][1],
-    )))
+    ))
 
     return (
         true_2026_offset[0] + 47,
