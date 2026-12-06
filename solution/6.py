@@ -31,62 +31,30 @@ def create_address_book(connections: dict[int, set[int]]) -> dict[int, tuple[int
     # pick a starting rotation
     anchor = vertices.pop(0)
     addresses[anchor] = (0,0)
-    # pick a starting mirroring
-    orienteers = list(connections[anchor])
-    addresses[orienteers[0]] = (0,1)
-    addresses[orienteers[1]] = (1,0)
 
-    current = set(orienteers)
-    seen = current.copy() | {anchor}
-    while len(addresses) < 4*side-4:
-        seen.update(current)
-        next_step = set()
-        for node in current:
-            addition = [
-                con for con in connections[node]
-                if len(connections[con]) < 4
-                and con not in seen
-            ]
-            if not addition:
-                continue
-            addition = addition[0]
-            next_step.add(addition)
-
-            address_options = [
-                opt for opt in neighbours(addresses[node])
-                if opt not in addresses.values()
-                and len(neighbours(opt)) < 4
-            ]
-            if not address_options:
-                continue
-            addresses[addition] = address_options[0]
-        current = next_step - seen
-
-    current = {
-        node for node, others in connections.items()
-        if len(others) == 3
-    }
+    current = {anchor}
     while len(addresses) != len(connections):
-        seen.update(current)
         next_step = set()
         for node in current:
-            addition = [
+            addition_options = [
                 con for con in connections[node]
-                if con not in seen
+                if con not in addresses
             ]
-            if not addition:
-                continue
-            addition = addition[0]
-            next_step.add(addition)
+            for addition in addition_options:
+                next_step.add(addition)
 
-            address_options = [
-                opt for opt in neighbours(addresses[node])
-                if opt not in addresses.values()
-            ]
-            if not address_options:
-                continue
-            addresses[addition] = address_options[0]
-        current = next_step - seen
+                address_options = [
+                    opt for opt in neighbours(addresses[node])
+                    if opt not in addresses.values()
+                    and len(neighbours(opt)) == len(connections[addition])
+                    and len(connections[addition]) - len([
+                        con for con in connections[addition]
+                        if addresses.get(con) in neighbours(opt)
+                    ]) < 3
+                ]
+
+                addresses[addition] = address_options[0]
+        current = next_step
     return addresses
 
 def first_chapter(connections: dict[int, set[int]]) -> int:
