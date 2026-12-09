@@ -20,18 +20,6 @@ COST = {
     ".":0
 }
 
-TEST = """F7F-7F7F-7
-|||FJ||L7|
-||||FJL-J|
-|LJLJF---J
-L--7#L---7
-F--JF-7F7|
-|F7#L7||||
-|||F7|LJLJ
-|||||L---7
-LJLJL----J
-"""
-
 TRACES = {
     "|": {ABOVE: True,  RIGHT: False, BELOW: True,  LEFT: False},
     "-": {ABOVE: False, RIGHT: True,  BELOW: False, LEFT: True},
@@ -56,15 +44,35 @@ def inquire(board: list[list[str]], x: int, y: int) -> str:
 def price(board: list[list[str]], x: int, y: int) -> int:
     return COST[board[x][y]] * (1 + x + y*1000)
 
-def find_next(board: list[list[str]]) -> tuple[int]:
+def find_next(board: list[list[str]], syms: set = {"."}) -> tuple[int]:
     for i, row in enumerate(board):
         for j, el in enumerate(row):
-            if el == ".":
+            if el in syms:
                 return i,j
     return -1,-1
 
 def single_loop(board: list[list[str]]) -> bool:
-    ...
+    if find_next(destroy_loop(board), set(TRACES.keys())) == (-1,-1):
+        return True
+    return False
+
+def destroy_loop(board: list[list[str]]) -> list[list[str]]:
+    board = [row.copy() for row in board]
+    x,y = find_next(board, set(TRACES.keys()))
+    while board[x][y] != "X":
+        trace = board[x][y]
+        board[x][y] = "X"
+        for direction, ox, oy in [
+            (ABOVE, -1, 0),
+            (RIGHT, 0,  1),
+            (BELOW, 1,  0),
+            (LEFT,  0,  -1),
+        ]:
+            if TRACES[trace][direction] and board[x + ox][y + oy] != "X":
+                x += ox
+                y += oy
+                break
+    return board
 
 def show_timeline(board: list[list[int]]) -> str:
     return "\n".join("".join(row) for row in board)
@@ -114,18 +122,25 @@ def populate_known(board: list[list[str]]) -> list[list[str]]:
 def populate_timelines(board: list[list[str]]) -> list[list[str]]:
     timelines = [[row.copy() for row in board]]
     x, y = 0,0
-    while not single_loop(timelines[-1]):
-        while x != -1 and y != -1:
+    single = False
+    eliminated = 0
+    while not single:
+        while True:
             current = timelines.pop()
             x, y = find_next(current)
+            if (x,y) == (-1,-1):
+                break
             proposals = suggest(current, x, y)
+            if not proposals:
+                eliminated += 1
             for proposal in proposals:
                 new = [row.copy() for row in current]
                 new[x][y] = proposal
-                print(show_timeline(new))
-                print()
                 timelines.append(new)
-    return timelines[-1]
+        single = single_loop(current)
+        if not single:
+            eliminated += 1
+    return current
 
 
 def solve(source, DO_PRIMARY):
